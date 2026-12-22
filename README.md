@@ -1,7 +1,7 @@
 # Sprint Bob
 
 A mod for the PC VR version of [RETUBED](https://github.com/TimBuckrue/RETUBED).
-Bob your head up and down as you move with the stick, and you run faster. A quicker rhythm gives more speed, up to a limit you choose.
+Bob your head up and down as you move with the stick, and you run faster. Quick small bobs get you moving well. Jumping in place quickly gets you to top speed.
 
 [Support LionManOfGod on Ko-fi](https://ko-fi.com/lionmanofgod) · [Download](https://github.com/LionManOfGod/RETUBED-SprintBob/releases/latest) · [More of my RETUBED mods](https://github.com/LionManOfGod?tab=repositories&q=RETUBED)
 
@@ -9,10 +9,11 @@ Bob your head up and down as you move with the stick, and you run faster. A quic
 
 ## What it changes
 
-- **Speed from rhythm** — Bobbing while you move raises your speed above walking or sprinting. The default limit is 175% of sprint speed.
+- **Speed from rhythm and height** — Quick small bobs earn up to about half of the boost. The rest needs big, quick bobs, like jumping in place. The default top speed is 175% of sprint speed, reached at about 28 cm of head travel.
+- **No height limit** — Your head can go as far above standing height as you can jump.
 - **Set to your height** — It uses the game's own height calibration. Calibrate at startup or in ConfiguR.
 - **Direction-only stick** — Past a small deadzone, the stick picks a direction and no longer controls how fast you walk.
-- **Settings in the game** — Open ConfiguR and choose the **Sprint Bob** page to change sensitivity, top speed, rise time, slowdown and minimum bob distance.
+- **Settings in the game** — Open ConfiguR and choose the **Sprint Bob** page to change sensitivity, top speed, rise time, slowdown, minimum bob distance and the bob height needed for top speed.
 
 It only affects smooth stick movement on the ground. Teleport, armswinger, jumping and climbing are unchanged. Crouching and holding still gives no lasting boost.
 

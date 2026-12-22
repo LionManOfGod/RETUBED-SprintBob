@@ -42,7 +42,7 @@ class Test
             }
             float slow=Run(.02f,1.5f), run=Run(.04f,2), sprint=Run(.06f,2.25f), max=Run(.07f,2.5f);
             Console.WriteLine($"{fps} Hz at {neutral}m: targets {slow:F2} / {run:F2} / {sprint:F2} / {max:F2} m/s");
-            Check(slow>2.7f && slow<3.6f && run>4 && run<5 && sprint>5.5f && sprint<7 && max>sprint && max<=7.875f,"progression");
+            Check(slow>2.7f && slow<3.6f && run>4 && run<5 && sprint>4.5f && sprint<5.5f && max>sprint && max<6f,"progression");
             Check(Math.Abs(run-Run(.04f,2,5,.11f))<.001f,"stick");
             Check(Math.Abs(Run(.03f,2,5,1,1.2f)-Run(.045f,2,5,1,1.8f))<.001f,"height scaling");
             foreach (float sign in new[]{-1f,1f})
@@ -62,8 +62,30 @@ class Test
                     Check(b.Boost>.5f && b.Boost<=1.5f && b.Beats==beats,"first movement before reversal");
                 }
             }
+            // Top speed belongs to big, quick jumps. Amplitude is half the travel.
+            float pogo=Run(.03f,4), bob16=Run(.08f,2.5f), hop=Run(.11f,2f), jump=Run(.15f,1.6f), higher=Run(.22f,1.6f), lazy=Run(.15f,.9f);
+            Console.WriteLine($"Quick {pogo:F2}, 16cm {bob16:F2}, hop {hop:F2}, jump {jump:F2}, higher {higher:F2}, slow big {lazy:F2}");
+            Check(pogo>4.4f && pogo<5.3f,"quick small bobs are decent, not fastest");
+            Check(bob16<6.5f && hop>bob16 && jump>hop && jump>7.7f,"height earns top speed");
+            Check(higher>=jump-.01f && higher<=7.876f,"no height limit");
+            Check(lazy<pogo,"slow big bobs are not fast");
+            b.sensitivity=50; b.maximum=1.79f;
+            float userQuick=Run(.08f,2.5f), userJump=Run(.15f,1.6f);
+            Console.WriteLine($"At 50% / 179%: 16cm {userQuick:F2}, jump {userJump:F2}");
+            Check(userJump>7.9f && userJump<=8.056f && userQuick>5 && userQuick<6.5f,"low sensitivity still reaches top speed");
+            b.sensitivity=100; b.maximum=1.75f;
+            // Uneven jumping: a dip, launch and ballistic flight above standing.
+            b.Calibrate(1.625f,neutral);
+            for(int i=0;i<fps*4;i++){
+                b.SetMovement(true,2.5f,4.5f);
+                float cycleTime=(i*dt)%.62f, flight=.38f;
+                float up=cycleTime<flight ? 4.9f*cycleTime*(flight-cycleTime) : -.12f*(float)Math.Sin((cycleTime-flight)/(.62f-flight)*Math.PI);
+                b.Sample(neutral+up,dt);
+            }
+            Console.WriteLine($"Ballistic jump {b.Target(2.5f,4.5f):F2}, stroke {b.LastStroke*1000:F0} mm");
+            Check(b.Target(2.5f,4.5f)>7.3f,"real jump arc");
             Check(Run(.06f,2,.4f)>2.5f,"single stroke");
-            Check(Run(.06f,2,1)>5.4f,"direct response");
+            Check(Run(.06f,2,1)>4.9f,"direct response");
             Check(Feed(.06f,2,3,0)==0 && Feed(0,0,1)==0,"stationary");
             Check(Feed(.005f,3,3)==0 && Feed(.015f,8,2)==0,"vibration");
             b.Calibrate(1.613f,neutral);
@@ -115,7 +137,7 @@ class Test
             // Same trajectory, two independent response settings.
             float direct=Run(.06f,2,.75f);
             b.riseMs=500;
-            Check(Run(.06f,2,.75f)<direct-1 && direct>5.4f,"rise time");
+            Check(Run(.06f,2,.75f)<direct-.25f*(direct-2.5f) && direct>4.9f,"rise time");
             b.riseMs=0;
             Run(.06f,2);
             float initial=b.Boost;
@@ -138,11 +160,11 @@ class Test
             Feed(.025f,2,1);
             Check(b.Boost>1.15f && b.Boost<1.5f,"maintain lower pace");
             Feed(.06f,2,.75f);
-            Check(b.Boost>2.9f,"resume high pace");
+            Check(b.Boost>2.5f,"resume high pace");
             b.SetMovement(false,2.5f,4.5f);
             Check(b.Boost==0,"release cancels boost");
             b.maximum=1.25f;
-            Check(Math.Abs(Run(.07f,2.5f)-5.625f)<.01f && b.Target(4.5f,4.5f)<=5.625f,"cap");
+            Check(Math.Abs(Run(.14f,1.6f)-5.625f)<.01f && b.Target(4.5f,4.5f)<=5.625f,"cap");
             b.Sample(float.NaN,dt);
             Check(!b.Ready && b.Boost==0,"tracking loss");
             b.Sample(neutral,dt);

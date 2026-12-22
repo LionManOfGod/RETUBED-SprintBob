@@ -3,7 +3,9 @@ using System;
 internal sealed class Bob
 {
     internal float deadzone=.10f, halfRange=.08f;
-    internal float sensitivity=100, maximum=1.75f, riseMs=0, slowdownMs=300, minimumMm=20;
+    internal float sensitivity=100, maximum=1.75f, riseMs=0, slowdownMs=300, minimumMm=20, fullMm=280;
+    // Small bobs, however quick, stop at this share of the boost.
+    internal const float QuickShare=.5f;
     internal float Height { get; private set; }
     internal bool Ready { get; private set; }
     internal float Boost { get; private set; }
@@ -118,7 +120,8 @@ internal sealed class Bob
 
         float scale=Height/1.665389f;
         float position=(y-anchor)/scale;
-        if (Math.Abs(position)>.30f)
+        // Only the low side is limited. A real jump may go as high as it likes.
+        if (position<-.35f)
         {
             // A crouch or large change of stance cannot seed the next stroke.
             ForgetRhythm();
@@ -132,7 +135,7 @@ internal sealed class Bob
         {
             startY=(prior-anchor)/scale;
             startTime=clock;
-            starting=Math.Abs(startY)<=.30f;
+            starting=startY>=-.35f;
             TrackTurn(startY);
             motionY=startY;
             lastMotion=clock;
@@ -173,6 +176,12 @@ internal sealed class Bob
         else Boost=target+(Boost-target)*(float)Math.Exp(-3000f*dt/ms);
     }
 
+    static float Smooth(float from, float to, float value)
+    {
+        float t=Math.Max(0,Math.Min(1,(value-from)/(to-from)));
+        return t*t*(3-2*t);
+    }
+
     void TrackTurn(float y)
     {
         // Ignore reversals smaller than a few millimetres. Time the actual
@@ -203,7 +212,7 @@ internal sealed class Bob
     {
         // Score the whole cycle. A quick rise and slower descent still count.
         LastStroke=distance;
-        if (seconds<.075f || seconds>.85f || distance<minimumMm*.001f || distance>.26f)
+        if (seconds<.075f || seconds>.85f || distance<minimumMm*.001f)
         {
             lastDuration=0;
             return;
@@ -216,14 +225,18 @@ internal sealed class Bob
             fadeAfter=clock+Math.Min(.45f,seconds+.10f);
         }
         float cycle=lastDuration+seconds;
-        if (lastDuration>0 && cycle>=.25f && cycle<=1.4f)
+        if (lastDuration>0 && cycle>=.18f && cycle<=1.4f)
         {
-            // Cap the contribution of a deep stroke instead of erasing the rhythm
-            // whenever the headset passes the edge of the calibration band.
-            float depth=Math.Min(2*halfRange, (lastDistance+distance)*.5f);
+            float height=(lastDistance+distance)*.5f;
             float period=cycle*.5f;
             float cadence=Math.Min(1f,.27f/period);
-            effort=depth/period * cadence * 6.5f * sensitivity/100f;
+            float quick=Math.Min(2*halfRange,height)/period * cadence * 6.5f * sensitivity/100f;
+            quick=Math.Min(quick,capacity*QuickShare);
+            // The rest needs height and pace together. A big jump needs longer
+            // than a small bob, so full pace is a 0.64 s cycle, fading by 1.1 s.
+            float jump=Smooth(.10f,Math.Max(.11f,fullMm*.001f),height);
+            float pace=1-Smooth(.32f,.55f,period);
+            effort=quick+(capacity-quick)*jump*pace;
             fadeAfter=clock+period+Math.Min(.12f,period*.4f);
             LastPeriod=cycle;
             Beats++;

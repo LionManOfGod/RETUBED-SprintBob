@@ -8,7 +8,7 @@ using ConfigPage = Footlong.VendOS.ConfiguR.ConfiguR;
 using UnityEngine.UI;
 using TMPro;
 
-[BepInPlugin(Id, "Sprint Bob", "1.7.0")]
+[BepInPlugin(Id, "Sprint Bob", "1.8.0")]
 [HarmonyPatch(typeof(LocomotionController), "FixedUpdate")]
 public sealed class SprintBob : BaseUnityPlugin
 {
@@ -53,7 +53,7 @@ public sealed class SprintBob : BaseUnityPlugin
         log = Logger;
         motion.ClearCalibration();
         motion.deadzone = Setting("Stick deadzone",.10f,0,.5f,"Ignore stick input up to this radius. Beyond it the stick selects direction only.");
-        motion.halfRange = Setting("Height range",.08f,.03f,.25f,"Half of the maximum credited stroke distance in metres at reference height.");
+        motion.halfRange = Setting("Height range",.08f,.03f,.25f,"Half of the largest stroke in metres that counts as a quick small bob. Bigger bobs earn the rest of the speed.");
         BindControl("Sensitivity percent","Bob sensitivity (%)",25,200,100,
             "Effort from the same stroke depth and rhythm.",()=>motion.sensitivity,v=>motion.sensitivity=v);
         BindControl("Maximum multiplier","Max speed (% of sprint)",100,300,175,
@@ -64,6 +64,8 @@ public sealed class SprintBob : BaseUnityPlugin
             "Time to shed 95% of the difference after a slower pace is detected.",()=>motion.slowdownMs,v=>motion.slowdownMs=v);
         BindControl("Minimum bob distance","Min bob distance (mm)",5,60,20,
             "Minimum travel in either direction in mm, scaled to calibrated height.",()=>motion.minimumMm,v=>motion.minimumMm=v);
+        BindControl("Top speed bob height","Top speed bob height (mm)",150,450,280,
+            "Head travel from lowest to highest point needed for top speed, scaled to calibrated height. Smaller quick bobs reach about half of the boost.",()=>motion.fullMm,v=>motion.fullMm=v);
         ConfigPage.PortPagesRequested += AddSettings;
         hooks = new Harmony(Id);
         hooks.PatchAll(typeof(SprintBob).Assembly);
