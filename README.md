@@ -1,0 +1,40 @@
+# Sprint Bob
+
+A mod for the PC VR version of [RETUBED](https://github.com/TimBuckrue/RETUBED).
+Bob your head up and down as you move with the stick, and you run faster. A quicker rhythm gives more speed, up to a limit you choose.
+
+[Support LionManOfGod on Ko-fi](https://ko-fi.com/lionmanofgod) · [Download](https://github.com/LionManOfGod/RETUBED-SprintBob/releases/latest) · [More of my RETUBED mods](https://github.com/LionManOfGod?tab=repositories&q=RETUBED)
+
+**Unofficial mod.** It does not include the game or its assets, and it does not use the internet.
+
+## What it changes
+
+- **Speed from rhythm** — Bobbing while you move raises your speed above walking or sprinting. The default limit is 175% of sprint speed.
+- **Set to your height** — It uses the game's own height calibration. Calibrate at startup or in ConfiguR.
+- **Direction-only stick** — Past a small deadzone, the stick picks a direction and no longer controls how fast you walk.
+- **Settings in the game** — Open ConfiguR and choose the **Sprint Bob** page to change sensitivity, top speed, rise time, slowdown and minimum bob distance.
+
+It only affects smooth stick movement on the ground. Teleport, armswinger, jumping and climbing are unchanged. Crouching and holding still gives no lasting boost.
+
+## Install
+
+1. In the RETUBED launcher, make sure BepInEx mods are turned on.
+2. Download the zip from [Releases](https://github.com/LionManOfGod/RETUBED-SprintBob/releases/latest). Do not extract it.
+3. Close the game, add the zip through the launcher's mod list and press **Play**.
+
+To remove the mod, turn it off or delete it in the mod list.
+
+## Good to know
+
+- Made for game build v200599 and tested with RETUBED 0.2.21.
+- Pressing **F8** clears the height calibration. Hold still for half a second and it measures again.
+- The mod was called Survival Bob before 1.7.0. Remove Survival Bob before installing this one, because running both would apply the boost twice.
+
+## Build from source
+
+Place this folder at `ModDev/SprintBob` inside a RETUBED installation with
+BepInEx enabled, then run `./Build.ps1` in PowerShell 7. `./Test.ps1` runs the offline checks.
+
+## License
+
+The code is available under the [MIT License](LICENSE).

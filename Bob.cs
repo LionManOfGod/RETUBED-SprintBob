@@ -1,0 +1,234 @@
+using System;
+
+internal sealed class Bob
+{
+    internal float deadzone=.10f, halfRange=.08f;
+    internal float sensitivity=100, maximum=1.75f, riseMs=0, slowdownMs=300, minimumMm=20;
+    internal float Height { get; private set; }
+    internal bool Ready { get; private set; }
+    internal float Boost { get; private set; }
+    float anchor, elapsed, calibratedHeight, calibratedY, previous;
+    float capacity, clock, extreme, extremeTime, lastTurn, lastTime, lastDuration, lastDistance;
+    float effort, fadeAfter, lastMotion, motionY;
+    bool moving, tracking, hasTurn, grounded;
+    float unsupported, startY, startTime;
+    bool starting;
+    internal int Beats { get; private set; }
+    internal float LastStroke { get; private set; }
+    internal float LastPeriod { get; private set; }
+    int direction;
+
+    internal void Direction(ref float x, ref float y)
+    {
+        float length = (float)Math.Sqrt(x*x+y*y);
+        if (!Numbers.Finite(length) || length <= deadzone) { x=y=0; return; }
+        x/=length;
+        y/=length;
+    }
+
+    internal void SetMovement(bool active, float walk, float sprint, bool onGround=true)
+    {
+        grounded = onGround;
+        capacity = Math.Max(0, sprint*maximum-walk);
+        moving = active && maximum>1 && walk>0 && sprint>0;
+        if (!moving) Stop();
+        else Boost = Math.Min(capacity, Boost);
+    }
+
+    internal float Target(float baseline, float sprint) =>
+        !moving || baseline<=0 ? baseline : Math.Min(baseline+Boost, Math.Max(baseline,sprint*maximum));
+
+    void ForgetRhythm()
+    {
+        tracking=hasTurn=starting=false;
+        direction=0;
+        clock=lastDuration=effort=lastMotion=fadeAfter=0;
+    }
+
+    internal void Stop()
+    {
+        moving=false;
+        unsupported=0;
+        Boost=0;
+        ForgetRhythm();
+    }
+
+    internal void Calibrate(float height, float y)
+    {
+        ClearCalibration();
+        if (!Numbers.Finite(height) || height<.4f || height>2.5f) return;
+        calibratedHeight=height;
+        calibratedY=Numbers.Finite(y) ? y : float.NaN;
+        if (Numbers.Finite(calibratedY)) Resume(y);
+    }
+
+    internal void ClearCalibration()
+    {
+        calibratedHeight=0;
+        Reset();
+    }
+
+    void Reset()
+    {
+        Ready=false;
+        elapsed=0;
+        Stop();
+    }
+
+    void Resume(float y)
+    {
+        if (!Numbers.Finite(calibratedY)) calibratedY=y;
+        anchor=calibratedY;
+        Height=calibratedHeight;
+        previous=y;
+        Ready=true;
+    }
+
+    internal void Sample(float y, float dt)
+    {
+        if (!Numbers.Finite(y) || !Numbers.Finite(dt) || dt<=0 || dt>.12f)
+        {
+            Reset();
+            return;
+        }
+        if (!Ready)
+        {
+            if (calibratedHeight>0) { Resume(y); return; }
+            if (elapsed==0 || Math.Abs(y-anchor)>.015f) { elapsed=0; anchor=y; }
+            elapsed+=dt;
+            if (elapsed<.45f) return;
+            Height=anchor>=1 && anchor<=2.3f ? anchor : 1.665389f;
+            previous=y;
+            Ready=true;
+            return;
+        }
+        float prior=previous;
+        float delta=Math.Abs(y-prior);
+        previous=y;
+        if (delta>.3f*Height || delta>7*dt) { Reset(); return; }
+        if (!moving) return;
+        // Preserve rhythm across a missed ground ray, but never build speed in air.
+        if (!grounded)
+        {
+            unsupported+=dt;
+            if (unsupported>.10f) Stop();
+            return;
+        }
+        unsupported=0;
+
+        float scale=Height/1.665389f;
+        float position=(y-anchor)/scale;
+        if (Math.Abs(position)>.30f)
+        {
+            // A crouch or large change of stance cannot seed the next stroke.
+            ForgetRhythm();
+            Follow(0,dt);
+            return;
+        }
+        // A new step can begin while the stick is already held. Use the
+        // preceding sample, so the first frame of motion counts too.
+        if (tracking && clock-lastMotion>.20f) ForgetRhythm();
+        if (!tracking)
+        {
+            startY=(prior-anchor)/scale;
+            startTime=clock;
+            starting=Math.Abs(startY)<=.30f;
+            TrackTurn(startY);
+            motionY=startY;
+            lastMotion=clock;
+        }
+        clock+=dt;
+        // A normal reversal pauses briefly. A longer pause should start the
+        // slowdown even when the previous stroke was unusually slow.
+        if (Math.Abs(position-motionY)>=.003f)
+        {
+            motionY=position;
+            lastMotion=clock;
+        }
+        if (starting && direction==0 && Math.Abs(position-startY)<.002f) startTime=clock;
+        TrackTurn(position);
+        if (starting)
+        {
+            // Before the first turn, estimate effort from travel speed. Bound
+            // this provisional boost because a crouch starts the same way.
+            float travel=Math.Abs(position-startY);
+            float elapsedStroke=clock-startTime;
+            if (travel>=minimumMm*.001f && travel<=.16f && elapsedStroke<=.45f)
+            {
+                float speed=travel/Math.Max(.05f,elapsedStroke);
+                effort=Math.Min(1.5f, speed*3f*sensitivity/100f);
+                fadeAfter=clock+.22f;
+            }
+        }
+        if (clock>fadeAfter || clock-lastMotion>.10f) effort=0;
+        Follow(Math.Min(capacity,effort),dt);
+    }
+
+    void Follow(float target, float dt)
+    {
+        // Independent response times. Zero rise follows the measured pace
+        // immediately. The falling curve sheds 95% of the difference in slowdownMs.
+        float ms=target>Boost ? riseMs : slowdownMs;
+        if (ms<=0 || Math.Abs(target-Boost)<.02f) Boost=target;
+        else Boost=target+(Boost-target)*(float)Math.Exp(-3000f*dt/ms);
+    }
+
+    void TrackTurn(float y)
+    {
+        // Ignore reversals smaller than a few millimetres. Time the actual
+        // extremum, not the later frame that confirms the direction change.
+        float threshold=Math.Min(.012f, minimumMm*.0005f);
+        if (!tracking) { tracking=true; extreme=y; extremeTime=clock; return; }
+        float diff=y-extreme;
+        if (direction==0)
+        {
+            if (Math.Abs(diff)<threshold) return;
+            direction=Math.Sign(diff);
+        }
+        else if (diff*direction<=-threshold)
+        {
+            starting=false;
+            if (hasTurn) Stroke(Math.Abs(extreme-lastTurn),extremeTime-lastTime);
+            lastTurn=extreme;
+            lastTime=extremeTime;
+            hasTurn=true;
+            direction=-direction;
+        }
+        else if (diff*direction<=0) return;
+        extreme=y;
+        extremeTime=clock;
+    }
+
+    void Stroke(float distance, float seconds)
+    {
+        // Score the whole cycle. A quick rise and slower descent still count.
+        LastStroke=distance;
+        if (seconds<.075f || seconds>.85f || distance<minimumMm*.001f || distance>.26f)
+        {
+            lastDuration=0;
+            return;
+        }
+        if (lastDuration==0)
+        {
+            // First complete peak-to-trough measurement, even if the opening
+            // partial movement was smaller than the distance setting.
+            effort=Math.Min(1.5f, distance/seconds*3f*sensitivity/100f);
+            fadeAfter=clock+Math.Min(.45f,seconds+.10f);
+        }
+        float cycle=lastDuration+seconds;
+        if (lastDuration>0 && cycle>=.25f && cycle<=1.4f)
+        {
+            // Cap the contribution of a deep stroke instead of erasing the rhythm
+            // whenever the headset passes the edge of the calibration band.
+            float depth=Math.Min(2*halfRange, (lastDistance+distance)*.5f);
+            float period=cycle*.5f;
+            float cadence=Math.Min(1f,.27f/period);
+            effort=depth/period * cadence * 6.5f * sensitivity/100f;
+            fadeAfter=clock+period+Math.Min(.12f,period*.4f);
+            LastPeriod=cycle;
+            Beats++;
+        }
+        lastDuration=seconds;
+        lastDistance=distance;
+    }
+}
