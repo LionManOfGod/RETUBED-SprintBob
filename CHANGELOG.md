@@ -1,5 +1,11 @@
 # Changes
 
+## 1.8.1
+
+- Fixed sudden slowdowns when the headset shakes on landing.
+- Briefly losing the ground, such as on a step, no longer cancels the boost.
+- The log now records why a fast run slowed down.
+
 ## 1.8.0
 
 - Top speed now needs big, quick bobs, like jumping in place. Quick small bobs earn up to about half of the boost.

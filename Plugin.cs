@@ -8,7 +8,7 @@ using ConfigPage = Footlong.VendOS.ConfiguR.ConfiguR;
 using UnityEngine.UI;
 using TMPro;
 
-[BepInPlugin(Id, "Sprint Bob", "1.8.0")]
+[BepInPlugin(Id, "Sprint Bob", "1.8.1")]
 [HarmonyPatch(typeof(LocomotionController), "FixedUpdate")]
 public sealed class SprintBob : BaseUnityPlugin
 {
@@ -161,13 +161,30 @@ public sealed class SprintBob : BaseUnityPlugin
         bool ready = motion.Ready;
         if (Time.timeScale<=0 || Time.unscaledTime-lastInput>.12f) motion.Stop();
         motion.Sample(HeadY(), Time.unscaledDeltaTime);
+        LogDrop();
         if (!ready && motion.Ready) Logger.LogInfo($"Using height = {motion.Height:F3} m");
+    }
+
+    // Records why a fast run suddenly slowed down.
+    static float peak, peakAt, nextDrop;
+    static bool stick;
+    static void LogDrop()
+    {
+        float now=Time.unscaledTime;
+        if (motion.Boost>=peak || now-peakAt>.6f) { peak=motion.Boost; peakAt=now; return; }
+        if (peak<2 || motion.Boost>peak*.5f || now<nextDrop) return;
+        nextDrop=now+1;
+        string why=now-lastInput>.12f ? "no stick reading" : !motor ? "jumping, climbing or movement off" :
+            !stick ? "stick released" : motion.Ended;
+        log.LogInfo($"Boost fell from {peak:F2} to {motion.Boost:F2} m/s: {why}. Last stroke {motion.LastStroke*1000:F0} mm, cycle {motion.LastPeriod:F2} s, grounded {motor && motor.IsGrounded}");
+        peak=0;
     }
 
     static Vector2 DirectionOnly(Vector2 axis)
     {
         motion.Direction(ref axis.x, ref axis.y);
         lastInput=Time.unscaledTime;
+        stick=axis.sqrMagnitude>0;
         motion.SetMovement(motor && axis.sqrMagnitude>0,normalWalk,normalSprint,motor && motor.IsGrounded);
         return axis;
     }

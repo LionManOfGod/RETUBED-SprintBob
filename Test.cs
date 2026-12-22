@@ -99,6 +99,30 @@ class Test
             }
             Console.WriteLine($"Ballistic jump {b.Target(2.5f,4.5f):F2}, stroke {b.LastStroke*1000:F0} mm");
             Check(b.Target(2.5f,4.5f)>7.3f,"real jump arc");
+            // One disturbance in the middle of steady jumping must not drop the pace.
+            float Dip(string kind)
+            {
+                b.Calibrate(1.625f,neutral);
+                float steady=0, low=99, phase=0, small=1;
+                for(int i=0;i<fps*5;i++)
+                {
+                    float t=i*dt;
+                    bool slow=kind=="late" && phase>=8 && phase<8.5f;
+                    phase+=dt*2.3f*(slow?.68f:1);
+                    float y=.12f*(float)Math.Cos(phase*2*Math.PI);
+                    float w=(phase-7.5f)/2.3f/.075f+.5f; // Landing shake at the lowest point.
+                    if(kind=="shake" && w>0 && w<1) y+=.04f*(float)Math.Pow(Math.Sin(w*Math.PI),2);
+                    bool ground=!(kind=="step" && t>3.2f && t<3.38f);
+                    b.SetMovement(true,2.5f,4.5f,ground);
+                    b.Sample(neutral+y,dt);
+                    if(t>2.8f && t<3) steady=b.Boost;
+                    if(t>3 && t<4.5f) { low=Math.Min(low,b.Boost); small=Math.Min(small,b.LastStroke); }
+                }
+                Console.WriteLine($"{kind}: {steady:F2} falls to {low:F2}, smallest stroke {small*1000:F0} mm");
+                return low/steady;
+            }
+            float shaken=Dip("shake"), delayed=Dip("late"), stepped=Dip("step");
+            Check(shaken>.75f && delayed>.65f && stepped>.65f,"one disturbance keeps the pace");
             Check(Run(.06f,2,.4f)>2.5f,"single stroke");
             Check(Run(.06f,2,1)>4.9f,"direct response");
             Check(Feed(.06f,2,3,0)==0 && Feed(0,0,1)==0,"stationary");

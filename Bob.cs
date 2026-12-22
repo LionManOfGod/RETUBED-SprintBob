@@ -19,6 +19,8 @@ internal sealed class Bob
     internal float LastStroke { get; private set; }
     internal float LastPeriod { get; private set; }
     int direction;
+    // Why the rhythm last ended, for the log.
+    internal string Ended { get; private set; } = "none";
 
     internal void Direction(ref float x, ref float y)
     {
@@ -114,7 +116,8 @@ internal sealed class Bob
         if (!grounded)
         {
             unsupported+=dt;
-            if (unsupported>.10f) Stop();
+            // Steps and ledges lose the ground briefly. Only a real fall ends it.
+            if (unsupported>.30f) { Ended="off the ground"; Stop(); }
             return;
         }
         unsupported=0;
@@ -125,6 +128,7 @@ internal sealed class Bob
         if (position<-.35f)
         {
             // A crouch or large change of stance cannot seed the next stroke.
+            Ended="head too low";
             ForgetRhythm();
             Follow(0,dt);
             return;
@@ -164,7 +168,11 @@ internal sealed class Bob
                 fadeAfter=clock+.22f;
             }
         }
-        if (clock>fadeAfter || clock-lastMotion>.10f) effort=0;
+        if (effort>0 && (clock>fadeAfter || clock-lastMotion>.10f))
+        {
+            Ended=clock>fadeAfter ? "no new bob in time" : "head stopped";
+            effort=0;
+        }
         Follow(Math.Min(capacity,effort),dt);
     }
 
@@ -191,6 +199,10 @@ internal sealed class Bob
         // Ignore reversals smaller than a few millimetres. Time the actual
         // extremum, not the later frame that confirms the direction change.
         float threshold=Math.Min(.012f, minimumMm*.0005f);
+        // In a steady rhythm, a wobble much smaller than the bobs is headset
+        // shake from landing, not a turn. Once the rhythm fades, small bobs count.
+        if (lastDuration>0 && clock<=fadeAfter)
+            threshold=Math.Max(threshold,Math.Min(.045f,lastDistance*.2f));
         if (!tracking) { tracking=true; extreme=y; extremeTime=clock; return; }
         float diff=y-extreme;
         if (direction==0)
@@ -218,6 +230,7 @@ internal sealed class Bob
         LastStroke=distance;
         if (seconds<.075f || seconds>.85f || distance<minimumMm*.001f)
         {
+            // Restart the measurement, but keep the pace until it would fade anyway.
             lastDuration=0;
             return;
         }
@@ -225,7 +238,8 @@ internal sealed class Bob
         {
             // First complete peak-to-trough measurement, even if the opening
             // partial movement was smaller than the distance setting.
-            effort=Opening(distance/seconds);
+            float opening=Opening(distance/seconds);
+            effort=clock<=fadeAfter ? Math.Max(effort,opening) : opening;
             fadeAfter=clock+Math.Min(.45f,seconds+.10f);
         }
         float cycle=lastDuration+seconds;
