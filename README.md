@@ -9,11 +9,11 @@ Bob your head up and down as you move with the stick, and you run faster. Quick 
 
 ## What it changes
 
-- **Speed from rhythm and height** — Quick small bobs earn up to about half of the boost. The rest needs big, quick bobs, like jumping in place. The default top speed is 175% of sprint speed, reached at about 28 cm of head travel.
+- **Speed from rhythm and height** — Quick bobbing and bob height each add their own boost. Small quick bobs get the first. Big quick bobs, like jumping in place, get both. The default top speed is 175% of sprint speed, reached at about 28 cm of head travel.
 - **No height limit** — Your head can go as far above standing height as you can jump.
 - **Set to your height** — It uses the game's own height calibration. Calibrate at startup or in ConfiguR.
 - **Direction-only stick** — Past a small deadzone, the stick picks a direction and no longer controls how fast you walk.
-- **Settings in the game** — Open ConfiguR and choose the **Sprint Bob** page to change sensitivity, top speed, rise time, slowdown, minimum bob distance and the bob height needed for top speed.
+- **Settings in the game** — Open ConfiguR and choose the **Sprint Bob** page to set the speed boost and the height boost separately, and to change sensitivity, top speed, rise time, slowdown, minimum bob distance and the bob height needed for top speed.
 
 It only affects smooth stick movement on the ground. Teleport, armswinger, jumping and climbing are unchanged. Crouching and holding still gives no lasting boost.
 

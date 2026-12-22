@@ -55,7 +55,11 @@ public sealed class SprintBob : BaseUnityPlugin
         motion.deadzone = Setting("Stick deadzone",.10f,0,.5f,"Ignore stick input up to this radius. Beyond it the stick selects direction only.");
         motion.halfRange = Setting("Height range",.08f,.03f,.25f,"Half of the largest stroke in metres that counts as a quick small bob. Bigger bobs earn the rest of the speed.");
         BindControl("Sensitivity percent","Bob sensitivity (%)",25,200,100,
-            "Effort from the same stroke depth and rhythm.",()=>motion.sensitivity,v=>motion.sensitivity=v);
+            "How easily small bobs earn the full bob speed boost.",()=>motion.sensitivity,v=>motion.sensitivity=v);
+        BindControl("Bob speed boost percent","Bob speed boost (%)",0,150,60,
+            "The most that quick bobbing can add, as a percentage of sprint speed.",()=>motion.rhythmBoost,v=>motion.rhythmBoost=v);
+        BindControl("Bob height boost percent","Bob height boost (%)",0,150,60,
+            "The most that big, quick bobs can add on top, as a percentage of sprint speed.",()=>motion.heightBoost,v=>motion.heightBoost=v);
         BindControl("Maximum multiplier","Max speed (% of sprint)",100,300,175,
             "Speed ceiling relative to sprint. 1 disables the boost.",()=>motion.maximum*100,v=>motion.maximum=v/100,100);
         BindControl("Rise time ms","Speed rise (ms)",0,500,0,
@@ -65,7 +69,7 @@ public sealed class SprintBob : BaseUnityPlugin
         BindControl("Minimum bob distance","Min bob distance (mm)",5,60,20,
             "Minimum travel in either direction in mm, scaled to calibrated height.",()=>motion.minimumMm,v=>motion.minimumMm=v);
         BindControl("Top speed bob height","Top speed bob height (mm)",150,450,280,
-            "Head travel from lowest to highest point needed for top speed, scaled to calibrated height. Smaller quick bobs reach about half of the boost.",()=>motion.fullMm,v=>motion.fullMm=v);
+            "Head travel from lowest to highest point needed for top speed, scaled to calibrated height. Smaller bobs earn less of the height boost.",()=>motion.fullMm,v=>motion.fullMm=v);
         ConfigPage.PortPagesRequested += AddSettings;
         hooks = new Harmony(Id);
         hooks.PatchAll(typeof(SprintBob).Assembly);

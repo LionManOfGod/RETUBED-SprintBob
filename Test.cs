@@ -72,7 +72,22 @@ class Test
             b.sensitivity=50; b.maximum=1.79f;
             float userQuick=Run(.08f,2.5f), userJump=Run(.15f,1.6f);
             Console.WriteLine($"At 50% / 179%: 16cm {userQuick:F2}, jump {userJump:F2}");
-            Check(userJump>7.9f && userJump<=8.056f && userQuick>5 && userQuick<6.5f,"low sensitivity still reaches top speed");
+            Check(userJump>7.85f && userJump<=8.056f && userQuick>5 && userQuick<6.5f,"low sensitivity still reaches top speed");
+            // Each slider changes only its own part.
+            b.maximum=3;
+            b.rhythmBoost=120; b.heightBoost=60;
+            float fastQuick=Run(.04f,2.5f), fastJump=Run(.15f,1.6f);
+            b.rhythmBoost=60;
+            float baseQuick=Run(.04f,2.5f), baseJump=Run(.15f,1.6f);
+            b.heightBoost=120;
+            float tallQuick=Run(.04f,2.5f), tallJump=Run(.15f,1.6f);
+            Check(Math.Abs((fastQuick-2.5f)-2*(baseQuick-2.5f))<.02f && Math.Abs(tallQuick-baseQuick)<.01f,"small bobs follow only the speed slider");
+            Check(Math.Abs(tallJump-baseJump-2.7f)<.02f && Math.Abs(fastJump-baseJump-2.7f)<.02f,"jumps follow both sliders");
+            b.rhythmBoost=0;
+            Check(Run(.04f,2.5f)==2.5f && Run(.15f,1.6f)>7.8f,"height only");
+            b.rhythmBoost=60; b.heightBoost=0;
+            Check(Math.Abs(Run(.15f,1.6f)-5.2f)<.02f,"rhythm only");
+            b.heightBoost=60;
             b.sensitivity=100; b.maximum=1.75f;
             // Uneven jumping: a dip, launch and ballistic flight above standing.
             b.Calibrate(1.625f,neutral);

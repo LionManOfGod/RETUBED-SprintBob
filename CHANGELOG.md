@@ -5,6 +5,7 @@
 - Top speed now needs big, quick bobs, like jumping in place. Quick small bobs earn up to about half of the boost.
 - Removed the limits that ignored real jumps.
 - Very quick bobbing, up to about 5.5 bobs a second, now counts.
+- Added separate Bob speed boost and Bob height boost sliders.
 - Added a Top speed bob height slider.
 
 ## 1.7.0

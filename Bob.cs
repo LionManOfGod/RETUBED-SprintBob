@@ -4,13 +4,13 @@ internal sealed class Bob
 {
     internal float deadzone=.10f, halfRange=.08f;
     internal float sensitivity=100, maximum=1.75f, riseMs=0, slowdownMs=300, minimumMm=20, fullMm=280;
-    // Small bobs, however quick, stop at this share of the boost.
-    internal const float QuickShare=.5f;
+    // The most that rhythm and height can each add, as a percentage of sprint speed.
+    internal float rhythmBoost=60, heightBoost=60;
     internal float Height { get; private set; }
     internal bool Ready { get; private set; }
     internal float Boost { get; private set; }
     float anchor, elapsed, calibratedHeight, calibratedY, previous;
-    float capacity, clock, extreme, extremeTime, lastTurn, lastTime, lastDuration, lastDistance;
+    float capacity, sprintSpeed, clock, extreme, extremeTime, lastTurn, lastTime, lastDuration, lastDistance;
     float effort, fadeAfter, lastMotion, motionY;
     bool moving, tracking, hasTurn, grounded;
     float unsupported, startY, startTime;
@@ -32,6 +32,7 @@ internal sealed class Bob
     {
         grounded = onGround;
         capacity = Math.Max(0, sprint*maximum-walk);
+        sprintSpeed = sprint;
         moving = active && maximum>1 && walk>0 && sprint>0;
         if (!moving) Stop();
         else Boost = Math.Min(capacity, Boost);
@@ -159,7 +160,7 @@ internal sealed class Bob
             if (travel>=minimumMm*.001f && travel<=.16f && elapsedStroke<=.45f)
             {
                 float speed=travel/Math.Max(.05f,elapsedStroke);
-                effort=Math.Min(1.5f, speed*3f*sensitivity/100f);
+                effort=Opening(speed);
                 fadeAfter=clock+.22f;
             }
         }
@@ -175,6 +176,9 @@ internal sealed class Bob
         if (ms<=0 || Math.Abs(target-Boost)<.02f) Boost=target;
         else Boost=target+(Boost-target)*(float)Math.Exp(-3000f*dt/ms);
     }
+
+    // Before a full cycle is measured, only rhythm can add speed.
+    float Opening(float speed) => Math.Min(1.5f, speed*3f*sensitivity/100f)*rhythmBoost/60f;
 
     static float Smooth(float from, float to, float value)
     {
@@ -221,7 +225,7 @@ internal sealed class Bob
         {
             // First complete peak-to-trough measurement, even if the opening
             // partial movement was smaller than the distance setting.
-            effort=Math.Min(1.5f, distance/seconds*3f*sensitivity/100f);
+            effort=Opening(distance/seconds);
             fadeAfter=clock+Math.Min(.45f,seconds+.10f);
         }
         float cycle=lastDuration+seconds;
@@ -230,13 +234,14 @@ internal sealed class Bob
             float height=(lastDistance+distance)*.5f;
             float period=cycle*.5f;
             float cadence=Math.Min(1f,.27f/period);
-            float quick=Math.Min(2*halfRange,height)/period * cadence * 6.5f * sensitivity/100f;
-            quick=Math.Min(quick,capacity*QuickShare);
+            float quick=Math.Min(1,Math.Min(2*halfRange,height)/period * cadence * 2.4f * sensitivity/100f);
             // The rest needs height and pace together. A big jump needs longer
             // than a small bob, so full pace is a 0.64 s cycle, fading by 1.1 s.
             float jump=Smooth(.10f,Math.Max(.11f,fullMm*.001f),height);
             float pace=1-Smooth(.32f,.55f,period);
-            effort=quick+(capacity-quick)*jump*pace;
+            float big=jump*pace;
+            // A full jump is also full rhythm, whatever the sensitivity.
+            effort=sprintSpeed*(Math.Max(quick,big)*rhythmBoost + big*heightBoost)/100f;
             fadeAfter=clock+period+Math.Min(.12f,period*.4f);
             LastPeriod=cycle;
             Beats++;
