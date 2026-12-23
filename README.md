@@ -25,6 +25,8 @@ It only affects smooth stick movement on the ground. Teleport, armswinger, jumpi
 
 To remove the mod, turn it off or delete it in the mod list.
 
+Turn on **Check for updates automatically** in the launcher to get new versions there. They come from this GitHub page.
+
 ## Good to know
 
 - Made for game build v200599 and tested with RETUBED 0.2.21.

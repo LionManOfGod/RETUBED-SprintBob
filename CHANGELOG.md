@@ -1,5 +1,9 @@
 # Changes
 
+## 1.8.2
+
+- The launcher can now update this mod from GitHub. Nothing else changed.
+
 ## 1.8.1
 
 - Fixed sudden slowdowns when the headset shakes on landing.

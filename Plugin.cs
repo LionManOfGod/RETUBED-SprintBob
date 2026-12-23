@@ -8,7 +8,7 @@ using ConfigPage = Footlong.VendOS.ConfiguR.ConfiguR;
 using UnityEngine.UI;
 using TMPro;
 
-[BepInPlugin(Id, "Sprint Bob", "1.8.1")]
+[BepInPlugin(Id, "Sprint Bob", "1.8.2")]
 [HarmonyPatch(typeof(LocomotionController), "FixedUpdate")]
 public sealed class SprintBob : BaseUnityPlugin
 {
