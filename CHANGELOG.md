@@ -1,5 +1,11 @@
 # Changes
 
+## 1.9.0
+
+- Added an on/off switch at the top of the Sprint Bob page. It works right away.
+- While Sprint Bob is on, clicking the stick no longer sprints. Turn it off to sprint with the stick again.
+- With Max speed at 100% there is no boost, so the stick sprints as usual.
+
 ## 1.8.2
 
 - The launcher can now update this mod from GitHub. Nothing else changed.

@@ -8,7 +8,7 @@ using ConfigPage = Footlong.VendOS.ConfiguR.ConfiguR;
 using UnityEngine.UI;
 using TMPro;
 
-[BepInPlugin(Id, "Sprint Bob", "1.8.2")]
+[BepInPlugin(Id, "Sprint Bob", "1.9.0")]
 [HarmonyPatch(typeof(LocomotionController), "FixedUpdate")]
 public sealed class SprintBob : BaseUnityPlugin
 {
@@ -31,6 +31,11 @@ public sealed class SprintBob : BaseUnityPlugin
     readonly System.Collections.Generic.List<Control> controls = new System.Collections.Generic.List<Control>();
     float saveAt;
     bool syncing;
+    static ConfigEntry<bool> on;
+    static System.Action<bool> setSprinting;
+    // Bobbing replaces sprinting with the stick. A top speed of 100% leaves nothing to
+    // bob for, and RETUBED Co-op sets that in raids against strangers. Then the stick sprints.
+    static bool Active => on != null && on.Value && motion.maximum > 1;
 
     void BindControl(string key, string label, int min, int max, int initial, string description,
                      System.Func<float> get, System.Action<float> set, float scale=1)
@@ -52,6 +57,10 @@ public sealed class SprintBob : BaseUnityPlugin
     {
         log = Logger;
         motion.ClearCalibration();
+        on = Config.Bind("Movement", "On", true, "Bob to run faster. While this is on, the stick does not sprint. Off gives the game's own movement.");
+        on.SettingChanged += (sender, change) => motion.Stop();
+        setSprinting = (System.Action<bool>)System.Delegate.CreateDelegate(typeof(System.Action<bool>),
+            AccessTools.PropertySetter(typeof(LocomotionController), nameof(LocomotionController.Sprinting)));
         motion.deadzone = Setting("Stick deadzone",.10f,0,.5f,"Ignore stick input up to this radius. Beyond it the stick selects direction only.");
         motion.halfRange = Setting("Height range",.08f,.03f,.25f,"Half of the largest stroke in metres that counts as a quick small bob. Bigger bobs earn the rest of the speed.");
         BindControl("Sensitivity percent","Bob sensitivity (%)",25,200,100,
@@ -79,6 +88,9 @@ public sealed class SprintBob : BaseUnityPlugin
     {
         if (page.PortTabs.ContainsKey(Id)) return;
         page.PortAddPage(Id, "Sprint Bob");
+        var power = page.PortAddRow(Id, page.PortTogglePrefab);
+        power.SetValues("Sprint Bob, no stick sprint", "Off", "On", () => on.Value ? 1 : 0);
+        power.OnChange.AddListener(value => on.Value = value);
         foreach (var control in controls) AddSlider(page,control);
         var reset = page.PortAddRow(Id, page.PortSettingButtonPrefab);
         reset.GetComponentInChildren<TMP_Text>(true).text = "Reset bob settings";
@@ -158,6 +170,7 @@ public sealed class SprintBob : BaseUnityPlugin
     {
         if (saveAt > 0 && Time.unscaledTime >= saveAt) SaveChanges();
         if (UnityEngine.InputSystem.Keyboard.current?.f8Key.wasPressedThisFrame == true) motion.ClearCalibration();
+        if (!Active) return;
         bool ready = motion.Ready;
         if (Time.timeScale<=0 || Time.unscaledTime-lastInput>.12f) motion.Stop();
         motion.Sample(HeadY(), Time.unscaledDeltaTime);
@@ -180,8 +193,12 @@ public sealed class SprintBob : BaseUnityPlugin
         peak=0;
     }
 
+    // The click of the stick, hold or toggle.
+    static bool StickSprint(bool pressed) => pressed && !Active;
+
     static Vector2 DirectionOnly(Vector2 axis)
     {
+        if (!Active) return axis;
         motion.Direction(ref axis.x, ref axis.y);
         lastInput=Time.unscaledTime;
         stick=axis.sqrMagnitude>0;
@@ -204,6 +221,16 @@ public sealed class SprintBob : BaseUnityPlugin
             return code;
         }
         code.Insert(index + 1, new CodeInstruction(System.Reflection.Emit.OpCodes.Call, normalize));
+        var filter = AccessTools.Method(typeof(SprintBob), nameof(StickSprint));
+        int found = 0;
+        for (int i = code.Count - 1; i >= 0; --i)
+        {
+            if (!(code[i].operand is System.Reflection.MethodInfo m) || m.DeclaringType != typeof(Footlong.Input) ||
+                m.Name != "GetButton" && m.Name != "GetButtonDown") continue;
+            code.Insert(i + 1, new CodeInstruction(System.Reflection.Emit.OpCodes.Call, filter));
+            found++;
+        }
+        if (found != 2) log.LogWarning($"Sprint button read changed ({found}). The stick may still sprint.");
         return code;
     }
 
@@ -215,8 +242,10 @@ public sealed class SprintBob : BaseUnityPlugin
     {
         __state = default;
         motor = null;
-        if (!__instance.smoothMoveEnabled || __instance.smoothMoveMode != LocomotionController.SmoothMoveMode.Stick ||
-            motion.maximum <= 1 || __instance.disableAllMovement || !___cc || ___cc.noclip || ___cc.IsJumping || ___cc.isClimbing) { motion.Stop(); return; }
+        // Also ends a sprint that was on when this was turned on.
+        if (Active && LocomotionController.Sprinting) setSprinting(false);
+        if (!Active || !__instance.smoothMoveEnabled || __instance.smoothMoveMode != LocomotionController.SmoothMoveMode.Stick ||
+            __instance.disableAllMovement || !___cc || ___cc.noclip || ___cc.IsJumping || ___cc.isClimbing) { motion.Stop(); return; }
         motor = ___cc;
         normalWalk = __instance.walkSpeed;
         normalSprint = __instance.sprintSpeed;
