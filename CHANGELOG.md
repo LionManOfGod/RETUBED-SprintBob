@@ -1,5 +1,9 @@
 # Changes
 
+## 1.10.1
+
+- Bob sensitivity is now 50% instead of 100%. Small quick bobs give less speed. Big quick bobs still reach 7 m/s.
+
 ## 1.10.0
 
 - Top speed is now 7 m/s for everybody.

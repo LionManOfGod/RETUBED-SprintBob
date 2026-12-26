@@ -28,6 +28,12 @@ class Test
                 Feed(amp,hz,duration,radius);
                 return b.Target(2.5f,4.5f);
             }
+            // As players have it.
+            Feed(0,0,1);
+            float smallQuick=Run(.03f,4), middle=Run(.08f,2.5f), hop22=Run(.11f,2f), full=Run(.15f,1.6f);
+            Console.WriteLine($"As shipped: quick 6cm {smallQuick:F2}, 16cm {middle:F2}, 22cm {hop22:F2}, 30cm {full:F2}");
+            Check(smallQuick>3 && smallQuick<middle && middle<hop22 && Math.Abs(full-7)<.001f,"shipped values");
+            b=new Bob { sensitivity=100 };
             Feed(0,0,1);
             Check(b.Ready && b.Boost==0,"auto calibration");
             foreach(float radius in new[]{0f,.05f,.10f,.11f,.25f,.5f,1f})

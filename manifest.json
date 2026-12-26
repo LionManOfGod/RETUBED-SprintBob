@@ -1,6 +1,6 @@
 {
   "name": "Sprint_Bob",
-  "version_number": "1.10.0",
+  "version_number": "1.10.1",
   "website_url": "https://github.com/LionManOfGod/RETUBED-SprintBob",
   "description": "Bob your head up and down while moving with the stick to run faster than a sprint. Replaces sprinting with the stick while it is on. Jump in place quickly for top speed. Top speed is 7 m/s. Turn it on or off in ConfiguR.",
   "dependencies": [],
