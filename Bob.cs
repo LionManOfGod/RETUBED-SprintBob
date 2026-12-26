@@ -3,7 +3,10 @@ using System;
 internal sealed class Bob
 {
     internal float deadzone=.10f, halfRange=.08f;
-    internal float sensitivity=100, maximum=1.75f, riseMs=0, slowdownMs=300, minimumMm=20, fullMm=280;
+    internal float sensitivity=100, maximum=2, riseMs=0, slowdownMs=300, minimumMm=20, fullMm=280;
+    // Metres per second. Nothing goes faster, whatever the bobbing.
+    internal float topSpeed=7;
+    internal float Top(float sprint) => Math.Min(sprint*maximum, Math.Max(sprint,topSpeed));
     // The most that rhythm and height can each add, as a percentage of sprint speed.
     internal float rhythmBoost=60, heightBoost=60;
     internal float Height { get; private set; }
@@ -33,7 +36,7 @@ internal sealed class Bob
     internal void SetMovement(bool active, float walk, float sprint, bool onGround=true)
     {
         grounded = onGround;
-        capacity = Math.Max(0, sprint*maximum-walk);
+        capacity = Math.Max(0, Top(sprint)-walk);
         sprintSpeed = sprint;
         moving = active && maximum>1 && walk>0 && sprint>0;
         if (!moving) Stop();
@@ -41,7 +44,7 @@ internal sealed class Bob
     }
 
     internal float Target(float baseline, float sprint) =>
-        !moving || baseline<=0 ? baseline : Math.Min(baseline+Boost, Math.Max(baseline,sprint*maximum));
+        !moving || baseline<=0 ? baseline : Math.Min(baseline+Boost, Math.Max(baseline,Top(sprint)));
 
     void ForgetRhythm()
     {

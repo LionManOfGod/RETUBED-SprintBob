@@ -1,5 +1,11 @@
 # Changes
 
+## 1.10.0
+
+- Top speed is now 7 m/s for everybody.
+- Removed all sliders and other speed settings. Everybody has the same standard values, and older saved settings are ignored.
+- The on/off switch stays.
+
 ## 1.9.0
 
 - Added an on/off switch at the top of the Sprint Bob page. It works right away.

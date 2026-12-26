@@ -5,10 +5,8 @@ using UnityEngine;
 using UnityEngine.XR;
 using Footlong;
 using ConfigPage = Footlong.VendOS.ConfiguR.ConfiguR;
-using UnityEngine.UI;
-using TMPro;
 
-[BepInPlugin(Id, "Sprint Bob", "1.9.0")]
+[BepInPlugin(Id, "Sprint Bob", "1.10.0")]
 [HarmonyPatch(typeof(LocomotionController), "FixedUpdate")]
 public sealed class SprintBob : BaseUnityPlugin
 {
@@ -18,41 +16,12 @@ public sealed class SprintBob : BaseUnityPlugin
     static InputDevice headset;
     static BepInEx.Logging.ManualLogSource log;
 
-    sealed class Control
-    {
-        internal string label;
-        internal int min, max, initial;
-        internal float scale;
-        internal ConfigEntry<float> setting;
-        internal System.Func<float> get;
-        internal System.Action<float> set;
-        internal readonly System.Collections.Generic.List<Slider> rows = new System.Collections.Generic.List<Slider>();
-    }
-    readonly System.Collections.Generic.List<Control> controls = new System.Collections.Generic.List<Control>();
-    float saveAt;
-    bool syncing;
     static ConfigEntry<bool> on;
     static System.Action<bool> setSprinting;
-    // Bobbing replaces sprinting with the stick. A top speed of 100% leaves nothing to
-    // bob for, and RETUBED Co-op sets that in raids against strangers. Then the stick sprints.
+    // Bobbing replaces sprinting with the stick. RETUBED Co-op sets maximum to 1 in raids
+    // against strangers, which leaves nothing to bob for. Then the stick sprints.
     static bool Active => on != null && on.Value && motion.maximum > 1;
 
-    void BindControl(string key, string label, int min, int max, int initial, string description,
-                     System.Func<float> get, System.Action<float> set, float scale=1)
-    {
-        var setting = Config.Bind("Movement", key, initial/scale, new ConfigDescription(description,
-            new AcceptableValueRange<float>(min/scale,max/scale)));
-        set(Numbers.Finite(setting.Value) ? setting.Value*scale : initial);
-        controls.Add(new Control { label=label, min=min, max=max, initial=initial, scale=scale,
-            setting=setting, get=get, set=set });
-    }
-
-    float Setting(string name, float value, float min, float max, string description)
-    {
-        float result = Config.Bind("Movement", name, value, new ConfigDescription(description,
-            new AcceptableValueRange<float>(min,max))).Value;
-        return Numbers.Finite(result) ? result : value;
-    }
     void Awake()
     {
         log = Logger;
@@ -61,24 +30,6 @@ public sealed class SprintBob : BaseUnityPlugin
         on.SettingChanged += (sender, change) => motion.Stop();
         setSprinting = (System.Action<bool>)System.Delegate.CreateDelegate(typeof(System.Action<bool>),
             AccessTools.PropertySetter(typeof(LocomotionController), nameof(LocomotionController.Sprinting)));
-        motion.deadzone = Setting("Stick deadzone",.10f,0,.5f,"Ignore stick input up to this radius. Beyond it the stick selects direction only.");
-        motion.halfRange = Setting("Height range",.08f,.03f,.25f,"Half of the largest stroke in metres that counts as a quick small bob. Bigger bobs earn the rest of the speed.");
-        BindControl("Sensitivity percent","Bob sensitivity (%)",25,200,100,
-            "How easily small bobs earn the full bob speed boost.",()=>motion.sensitivity,v=>motion.sensitivity=v);
-        BindControl("Bob speed boost percent","Bob speed boost (%)",0,150,60,
-            "The most that quick bobbing can add, as a percentage of sprint speed.",()=>motion.rhythmBoost,v=>motion.rhythmBoost=v);
-        BindControl("Bob height boost percent","Bob height boost (%)",0,150,60,
-            "The most that big, quick bobs can add on top, as a percentage of sprint speed.",()=>motion.heightBoost,v=>motion.heightBoost=v);
-        BindControl("Maximum multiplier","Max speed (% of sprint)",100,300,175,
-            "Speed ceiling relative to sprint. 1 disables the boost.",()=>motion.maximum*100,v=>motion.maximum=v/100,100);
-        BindControl("Rise time ms","Speed rise (ms)",0,500,0,
-            "Time to reach 95% of an increase. Zero follows a faster rhythm immediately.",()=>motion.riseMs,v=>motion.riseMs=v);
-        BindControl("Slowdown ms","Slowdown (ms)",100,800,300,
-            "Time to shed 95% of the difference after a slower pace is detected.",()=>motion.slowdownMs,v=>motion.slowdownMs=v);
-        BindControl("Minimum bob distance","Min bob distance (mm)",5,60,20,
-            "Minimum travel in either direction in mm, scaled to calibrated height.",()=>motion.minimumMm,v=>motion.minimumMm=v);
-        BindControl("Top speed bob height","Top speed bob height (mm)",150,450,280,
-            "Head travel from lowest to highest point needed for top speed, scaled to calibrated height. Smaller bobs earn less of the height boost.",()=>motion.fullMm,v=>motion.fullMm=v);
         ConfigPage.PortPagesRequested += AddSettings;
         hooks = new Harmony(Id);
         hooks.PatchAll(typeof(SprintBob).Assembly);
@@ -91,54 +42,7 @@ public sealed class SprintBob : BaseUnityPlugin
         var power = page.PortAddRow(Id, page.PortTogglePrefab);
         power.SetValues("Sprint Bob, no stick sprint", "Off", "On", () => on.Value ? 1 : 0);
         power.OnChange.AddListener(value => on.Value = value);
-        foreach (var control in controls) AddSlider(page,control);
-        var reset = page.PortAddRow(Id, page.PortSettingButtonPrefab);
-        reset.GetComponentInChildren<TMP_Text>(true).text = "Reset bob settings";
-        reset.onClick.AddListener(() => {
-            foreach (var control in controls) control.set(control.initial);
-            Change();
-        });
-        Logger.LogInfo($"Sprint Bob settings page added with {controls.Count} sliders.");
-    }
-
-    void AddSlider(ConfigPage page, Control control)
-    {
-        var row = page.PortAddRow(Id, page.PortFreeSliderPrefab);
-        var slider = row.GetComponentInChildren<Slider>(true);
-        slider.wholeNumbers = true;
-        row.RoundToInt = true;
-        row.SetOptions(control.label, control.min, control.max, control.get);
-        slider.SetValueWithoutNotify(slider.value == control.min ? control.max : control.min);
-        slider.value = control.get();
-        control.rows.RemoveAll(r => !r);
-        control.rows.Add(slider);
-        row.OnChange.AddListener(v => {
-            if (syncing) return;
-            control.set(v);
-            Change();
-        });
-    }
-
-    void Change()
-    {
-        motion.Stop();
-        saveAt = Time.unscaledTime + .5f;
-        syncing = true;
-        try
-        {
-            foreach (var control in controls)
-                foreach (var row in control.rows) if (row) row.value = control.get();
-        }
-        finally { syncing = false; }
-    }
-
-    void SaveChanges()
-    {
-        if (saveAt <= 0) return;
-        saveAt = 0;
-        foreach (var control in controls) control.setting.Value=control.get()/control.scale;
-        if (!Config.SaveOnConfigSet) Config.Save();
-        Logger.LogInfo("Saved Sprint Bob settings.");
+        Logger.LogInfo("Sprint Bob settings page added.");
     }
 
     [HarmonyPatch]
@@ -168,7 +72,6 @@ public sealed class SprintBob : BaseUnityPlugin
     }
     void Update()
     {
-        if (saveAt > 0 && Time.unscaledTime >= saveAt) SaveChanges();
         if (UnityEngine.InputSystem.Keyboard.current?.f8Key.wasPressedThisFrame == true) motion.ClearCalibration();
         if (!Active) return;
         bool ready = motion.Ready;
@@ -283,7 +186,7 @@ public sealed class SprintBob : BaseUnityPlugin
             else if (target > .01f && motion.Boost > 0 &&
                      normalSprint > 0 && __1 > 0 && __instance.LocomotionTimescaleFactor == 1f &&
                      (velocity.x*___moveVector.x + velocity.z*___moveVector.z) > .98f*speed*target)
-                extra = System.Math.Min(System.Math.Abs(target-speed),normalSprint*motion.maximum-normalWalk) / __1;
+                extra = System.Math.Min(System.Math.Abs(target-speed),motion.Top(normalSprint)-normalWalk) / __1;
             if (extra <= 0 || ___groundedAcceleration <= 0) return;
             __state = new Saved { active=true, acceleration=___groundedAcceleration };
             ___groundedAcceleration += extra;
@@ -305,6 +208,5 @@ public sealed class SprintBob : BaseUnityPlugin
         ConfigPage.PortPagesRequested -= AddSettings;
         motor = null;
         hooks?.UnpatchSelf();
-        SaveChanges();
     }
 }

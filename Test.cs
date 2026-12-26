@@ -66,9 +66,11 @@ class Test
             float pogo=Run(.03f,4), bob16=Run(.08f,2.5f), hop=Run(.11f,2f), jump=Run(.15f,1.6f), higher=Run(.22f,1.6f), lazy=Run(.15f,.9f);
             Console.WriteLine($"Quick {pogo:F2}, 16cm {bob16:F2}, hop {hop:F2}, jump {jump:F2}, higher {higher:F2}, slow big {lazy:F2}");
             Check(pogo>4.4f && pogo<5.3f,"quick small bobs are decent, not fastest");
-            Check(bob16<6.5f && hop>bob16 && jump>hop && jump>7.7f,"height earns top speed");
-            Check(higher>=jump-.01f && higher<=7.876f,"no height limit");
+            Check(bob16<6.5f && hop>bob16 && jump>=hop && Math.Abs(jump-7)<.001f,"height earns top speed");
+            Check(higher>=jump-.01f && higher<=7.001f,"no height limit");
             Check(lazy<pogo,"slow big bobs are not fast");
+            // The shape of the boost, without the 7 m/s limit.
+            b.topSpeed=99;
             b.sensitivity=50; b.maximum=1.79f;
             float userQuick=Run(.08f,2.5f), userJump=Run(.15f,1.6f);
             Console.WriteLine($"At 50% / 179%: 16cm {userQuick:F2}, jump {userJump:F2}");
@@ -88,7 +90,7 @@ class Test
             b.rhythmBoost=60; b.heightBoost=0;
             Check(Math.Abs(Run(.15f,1.6f)-5.2f)<.02f,"rhythm only");
             b.heightBoost=60;
-            b.sensitivity=100; b.maximum=1.75f;
+            b.sensitivity=100; b.maximum=2; b.topSpeed=7;
             // Uneven jumping: a dip, launch and ballistic flight above standing.
             b.Calibrate(1.625f,neutral);
             for(int i=0;i<fps*4;i++){
@@ -98,7 +100,7 @@ class Test
                 b.Sample(neutral+up,dt);
             }
             Console.WriteLine($"Ballistic jump {b.Target(2.5f,4.5f):F2}, stroke {b.LastStroke*1000:F0} mm");
-            Check(b.Target(2.5f,4.5f)>7.3f,"real jump arc");
+            Check(b.Target(2.5f,4.5f)>6.99f && b.Target(2.5f,4.5f)<=7.001f,"real jump arc");
             // One disturbance in the middle of steady jumping must not drop the pace.
             float Dip(string kind)
             {
