@@ -1,5 +1,9 @@
 # Changes
 
+## 1.10.2
+
+- **Clearer setting.** The switch now says that it disables stick sprint.
+
 ## 1.10.1
 
 - Bob sensitivity is now 50% instead of 100%. Small quick bobs give less speed. Big quick bobs still reach 7 m/s.

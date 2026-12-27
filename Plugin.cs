@@ -6,7 +6,7 @@ using UnityEngine.XR;
 using Footlong;
 using ConfigPage = Footlong.VendOS.ConfiguR.ConfiguR;
 
-[BepInPlugin(Id, "Sprint Bob", "1.10.1")]
+[BepInPlugin(Id, "Sprint Bob", "1.10.2")]
 [HarmonyPatch(typeof(LocomotionController), "FixedUpdate")]
 public sealed class SprintBob : BaseUnityPlugin
 {
@@ -26,7 +26,7 @@ public sealed class SprintBob : BaseUnityPlugin
     {
         log = Logger;
         motion.ClearCalibration();
-        on = Config.Bind("Movement", "On", true, "Bob to run faster. While this is on, the stick does not sprint. Off gives the game's own movement.");
+        on = Config.Bind("Movement", "On", true, "Bob to run faster. Disables stick sprint while on. Off gives the game's own movement.");
         on.SettingChanged += (sender, change) => motion.Stop();
         setSprinting = (System.Action<bool>)System.Delegate.CreateDelegate(typeof(System.Action<bool>),
             AccessTools.PropertySetter(typeof(LocomotionController), nameof(LocomotionController.Sprinting)));
@@ -40,7 +40,7 @@ public sealed class SprintBob : BaseUnityPlugin
         if (page.PortTabs.ContainsKey(Id)) return;
         page.PortAddPage(Id, "Sprint Bob");
         var power = page.PortAddRow(Id, page.PortTogglePrefab);
-        power.SetValues("Sprint Bob, no stick sprint", "Off", "On", () => on.Value ? 1 : 0);
+        power.SetValues("Sprint Bob (disables stick sprint)", "Off", "On", () => on.Value ? 1 : 0);
         power.OnChange.AddListener(value => on.Value = value);
         Logger.LogInfo("Sprint Bob settings page added.");
     }
