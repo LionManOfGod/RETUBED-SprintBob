@@ -9,7 +9,7 @@ Bob your head up and down as you move with the stick, and you run faster. Quick 
 
 ## What it changes
 
-- **Speed from rhythm and height** — Quick bobbing and bob height each add their own boost. Small quick bobs get the first. Big quick bobs, like jumping in place, get both. The top speed is 7 m/s, about 155% of sprint speed.
+- **Speed from rhythm and height** — Quick bobbing and bob height each add their own boost. Small quick bobs get the first. Big quick bobs, like jumping in place, get both. The top speed is 6.75 m/s, the same as the game's arm swinger.
 - **No height limit** — Your head can go as far above standing height as you can jump.
 - **Set to your height** — It uses the game's own height calibration. Calibrate at startup or in ConfiguR.
 - **No stick sprint** — While Sprint Bob is on, clicking the stick does not sprint. Bobbing does.

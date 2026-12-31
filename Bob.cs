@@ -5,7 +5,7 @@ internal sealed class Bob
     internal float deadzone=.10f, halfRange=.08f;
     internal float sensitivity=50, maximum=2, riseMs=0, slowdownMs=300, minimumMm=20, fullMm=280;
     // Metres per second. Nothing goes faster, whatever the bobbing.
-    internal float topSpeed=7;
+    internal float topSpeed=6.75f;
     internal float Top(float sprint) => Math.Min(sprint*maximum, Math.Max(sprint,topSpeed));
     // The most that rhythm and height can each add, as a percentage of sprint speed.
     internal float rhythmBoost=60, heightBoost=60;

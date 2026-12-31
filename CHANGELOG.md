@@ -1,5 +1,9 @@
 # Changes
 
+## 1.10.3
+
+- Top speed is now 6.75 m/s instead of 7, the same as the game's arm swinger.
+
 ## 1.10.2
 
 - **Clearer setting.** The switch now says that it disables stick sprint.
